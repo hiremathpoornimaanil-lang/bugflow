@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Admin Console — BugFlow{% endblock %}
+{% block page_title %}Admin Console &amp; RBAC Management{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="bf-card p-3">
+            <div class="text-muted small fw-semibold">USERS</div>
+            <h3 class="fw-bold mb-0">{{ summary.total_users }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="bf-card p-3">
+            <div class="text-muted small fw-semibold">PROJECTS</div>
+            <h3 class="fw-bold mb-0">{{ summary.total_projects }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="bf-card p-3">
+            <div class="text-muted small fw-semibold">SPRINTS</div>
+            <h3 class="fw-bold mb-0">{{ summary.total_sprints }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="bf-card p-3">
+            <div class="text-muted small fw-semibold">TOTAL ISSUES</div>
+            <h3 class="fw-bold mb-0">{{ summary.total_issues }}</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="bf-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">User Accounts &amp; Role-Based Access Control</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Update</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td class="fw-semibold">{{ u.full_name }}</td>
+                            <td>@{{ u.username }}</td>
+                            <td>{{ u.email }}</td>
+                            <td colspan="3">
+                                <form method="post" class="d-flex gap-2 align-items-center">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="update_user">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <select name="role" class="form-select form-select-sm w-auto">
+                                        {% for r in roles %}
+                                        <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <select name="is_active" class="form-select form-select-sm w-auto">
+                                        <option value="1" {% if u.is_active %}selected{% endif %}>Active</option>
+                                        <option value="0" {% if not u.is_active %}selected{% endif %}>Disabled</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bf-card p-4">
+            <h6 class="fw-bold mb-3">Recent System Audit Trail</h6>
+            <div class="table-responsive">
+                <table class="table table-sm small mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Time</th>
+                            <th>Issue</th>
+                            <th>Actor</th>
+                            <th>Action</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in recent_logs %}
+                        <tr>
+                            <td class="text-muted text-nowrap">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td><a href="{{ url_for('web.issue_detail', issue_id=log.issue_id) }}">{{ log.issue.issue_key if log.issue else log.issue_id }}</a></td>
+                            <td>{{ log.actor.full_name if log.actor else 'System' }}</td>
+                            <td><span class="badge text-bg-light border">{{ log.action }}</span></td>
+                            <td class="text-muted">{{ log.details or (log.old_value ~ ' -> ' ~ log.new_value) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="bf-card p-4">
+            <h6 class="fw-bold mb-3">Provision New User</h6>
+            <form method="post">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="create_user">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Full Name</label>
+                    <input type="text" name="full_name" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Username</label>
+                    <input type="text" name="username" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Email</label>
+                    <input type="email" name="email" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Role</label>
+                    <select name="role" class="form-select form-select-sm">
+                        {% for r in roles %}
+                        <option value="{{ r }}">{{ r }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Initial Password</label>
+                    <input type="password" name="password" class="form-control form-control-sm" minlength="6" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100">Create User</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

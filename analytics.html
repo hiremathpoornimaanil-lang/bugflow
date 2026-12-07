@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Analytics &amp; Productivity — BugFlow{% endblock %}
+{% block page_title %}Project Analytics &amp; Productivity Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="bf-card bf-kpi p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Bug Fix Rate</div>
+            <h2 class="fw-bold text-success mt-1 mb-0">{{ analytics.summary.bug_fix_rate_pct }}%</h2>
+            <small class="text-muted">{{ analytics.summary.resolved_issues }} of {{ analytics.summary.total_issues }} resolved</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="bf-card bf-kpi bf-kpi-progress p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Avg Resolution Time</div>
+            <h2 class="fw-bold text-primary mt-1 mb-0">{{ analytics.summary.avg_resolution_hours }} hrs</h2>
+            <small class="text-muted">Mean time from Open to Resolved</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="bf-card bf-kpi bf-kpi-open p-3">
+            <div class="text-muted small fw-semibold text-uppercase">Active Backlog</div>
+            <h2 class="fw-bold text-danger mt-1 mb-0">{{ analytics.summary.active_issues }}</h2>
+            <small class="text-muted">Across {{ analytics.summary.total_projects }} project(s)</small>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="bf-card bf-kpi bf-kpi-critical p-3">
+            <div class="text-muted small fw-semibold text-uppercase">GitHub Commits Linked</div>
+            <h2 class="fw-bold mt-1 mb-0">{{ analytics.summary.total_github_commits }}</h2>
+            <small class="text-muted">Dev-to-Issue Traceability</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Status & Severity Distributions -->
+    <div class="col-lg-6">
+        <div class="bf-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Issues by Status</h6>
+            {% set total = analytics.summary.total_issues or 1 %}
+            {% for k, v in analytics.by_status.items() %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-semibold">{{ k }}</span>
+                    <span>{{ v }} ({{ ((v / total) * 100)|round(1) }}%)</span>
+                </div>
+                <div class="bf-bar-track">
+                    <div class="bf-bar-fill" style="width: {{ ((v / total) * 100)|round(1) }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="bf-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Module Defect Hotspots</h6>
+            {% for mod, cnt in analytics.by_module.items() %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-semibold">{{ mod }}</span>
+                    <span>{{ cnt }} issue(s)</span>
+                </div>
+                <div class="bf-bar-track">
+                    <div class="bf-bar-fill bg-warning" style="width: {{ ((cnt / total) * 100)|round(1) }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Monthly Productivity -->
+    <div class="col-lg-6">
+        <div class="bf-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Monthly Productivity (Created vs Resolved)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm small align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Month</th>
+                            <th>Created</th>
+                            <th>Resolved</th>
+                            <th>Closure Ratio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.monthly_productivity %}
+                        <tr>
+                            <td class="fw-semibold">{{ row.month }}</td>
+                            <td>{{ row.created }}</td>
+                            <td class="text-success fw-semibold">{{ row.resolved }}</td>
+                            <td>
+                                {% if row.created > 0 %}
+                                    {{ ((row.resolved / row.created) * 100)|round(0)|int }}%
+                                {% else %}
+                                    100%
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-muted">No monthly data yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Developer Leaderboard -->
+    <div class="col-lg-6">
+        <div class="bf-card p-4 h-100">
+            <h6 class="fw-bold mb-3">Developer Resolution Leaderboard</h6>
+            <div class="table-responsive">
+                <table class="table table-sm small align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Developer</th>
+                            <th>Assigned</th>
+                            <th>Resolved</th>
+                            <th>Completion %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dev in analytics.developer_leaderboard %}
+                        <tr>
+                            <td class="fw-semibold">{{ dev.name }}</td>
+                            <td>{{ dev.assigned }}</td>
+                            <td class="text-success fw-semibold">{{ dev.resolved }}</td>
+                            <td>{{ ((dev.resolved / (dev.assigned or 1)) * 100)|round(1) }}%</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-muted">No assigned issues yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
